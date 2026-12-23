@@ -1,0 +1,85 @@
+import type {
+  Icon,
+  IAuthenticateGeneric,
+  ICredentialTestRequest,
+  ICredentialType,
+  INodeProperties,
+} from 'n8n-workflow';
+
+/**
+ * The NeoMundi measurement credential.
+ *
+ * 🔴 UN SEUL TYPE DE CREDENTIAL, ET `providerApiKey` Y EST OPTIONNEL
+ *
+ * Le champ a ete AJOUTE ici plutot que dans un second type : une credential
+ * existante le voit vide, l operation `measure` ne le lit jamais, et un
+ * workflow d avant continue de fonctionner sans etre touche. Un second type
+ * aurait oblige chaque auteur a recreer une connexion pour une capacite qu il
+ * n emploie peut-etre pas.
+ *
+ * ⚠ Cette cle ne doit JAMAIS devenir un parametre de nœud : un parametre est
+ * visible dans le workflow, exporte avec lui et journalise avec ses
+ * executions.
+ *
+ * The default is the production API. Submission and generation are opt-in.
+ */
+export class NeoMundiApi implements ICredentialType {
+  name = 'neoMundiApi';
+
+  displayName = 'NeoMundi API';
+
+  icon: Icon = 'file:../nodes/NeoMundi/neomundi.svg';
+
+  documentationUrl =
+    'https://github.com/neomundi-io/n8n-nodes-neomundi#credentials';
+
+  properties: INodeProperties[] = [
+    {
+      displayName: 'API Key',
+      name: 'apiKey',
+      type: 'string',
+      typeOptions: { password: true },
+      default: '',
+      required: true,
+      description:
+        'Your NeoMundi API key. Every submitted observation is a BILLED measurement.',
+    },
+    {
+      displayName: 'Provider API Key',
+      name: 'providerApiKey',
+      type: 'string',
+      typeOptions: { password: true },
+      default: '',
+      description:
+        'Only for the Observe Governed Generation operation, which runs the generation THROUGH NeoMundi and therefore needs your model provider key. Leave empty if you only measure calls the workflow already made.',
+    },
+    {
+      displayName: 'Base URL',
+      name: 'baseUrl',
+      type: 'string',
+      default: 'https://api.neomundi.io',
+      required: true,
+      placeholder: 'https://api.neomundi.io',
+      description: 'Root of the API, without the /v1 suffix',
+    },
+  ];
+
+  authenticate: IAuthenticateGeneric = {
+    type: 'generic',
+    properties: {
+      headers: {
+        'X-API-Key': '={{$credentials.apiKey}}',
+      },
+    },
+  };
+
+  // This read-only Govern route accepts the same API key as Submit.
+  // The hosted reports endpoint requires a portal session instead.
+  test: ICredentialTestRequest = {
+    request: {
+      baseURL: '={{$credentials.baseUrl}}',
+      url: '/v1/govern/esi-config',
+      method: 'GET',
+    },
+  };
+}

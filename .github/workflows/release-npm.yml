@@ -1,0 +1,170 @@
+name: Stage on npm for personal approval
+
+# Configure stage-only trusted publishing for this repository, workflow and
+# environment. The GitHub environment review precedes the separate npm approval.
+on:
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: Reviewed tag (n8n-v0.1.1)
+        type: string
+        required: true
+      confirmation:
+        description: Type PUBLISH_TO_NPM to request staging
+        type: string
+        required: true
+
+permissions:
+  contents: read
+
+concurrency:
+  group: npm-stage-n8n
+  cancel-in-progress: false
+
+jobs:
+  preflight:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: read
+      actions: read
+    outputs:
+      revision: ${{ steps.reviewed.outputs.revision }}
+      digest: ${{ steps.pack.outputs.digest }}
+    steps:
+      - name: Require this repository, protected main and the reviewed release
+        env:
+          REQUESTED_TAG: ${{ inputs.tag }}
+          CONFIRMATION: ${{ inputs.confirmation }}
+          PROTECTED: ${{ github.ref_protected }}
+        run: |
+          set -euo pipefail
+          [[ "$GITHUB_REPOSITORY" == "neomundi-io/n8n-nodes-neomundi" ]]
+          [[ "$GITHUB_REF" == "refs/heads/main" && "$PROTECTED" == "true" ]]
+          [[ "$REQUESTED_TAG" == "n8n-v0.1.1" && "$CONFIRMATION" == "PUBLISH_TO_NPM" ]]
+
+      - name: Check that the npm environment requires the designated GitHub account
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          gh api "repos/$GITHUB_REPOSITORY/environments/npm" | jq -e '
+            [.protection_rules[] | select(.type == "required_reviewers") | .reviewers[]] as $r
+            | .name == "npm" and .deployment_branch_policy.protected_branches == true
+              and ($r | length) == 1 and $r[0].type == "User"
+              and $r[0].reviewer.id == 241382809 and $r[0].reviewer.login == "Neomundi-Labs"
+          '
+
+      - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
+        with:
+          ref: refs/tags/n8n-v0.1.1
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Pin the approved source from main
+        id: reviewed
+        run: |
+          set -euo pipefail
+          git merge-base --is-ancestor HEAD "$GITHUB_SHA"
+          echo "revision=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
+
+      - uses: actions/setup-node@6044e13b5dc448c55e2357c09f80417699197238 # v6.2.0
+        with:
+          node-version: '24'
+          package-manager-cache: false
+      - name: Check package metadata, lockfile and source paths
+        run: |
+          node <<'NODE'
+          const assert = require('node:assert/strict');
+          const fs = require('node:fs');
+          const p = require('./package.json');
+          const lock = require('./package-lock.json');
+          for (const m of [p, lock, lock.packages['']]) {
+            assert.equal(m.name, 'n8n-nodes-neomundi');
+            assert.equal(m.version, '0.1.1');
+          }
+          assert.equal(p.repository.url, 'git+https://github.com/neomundi-io/n8n-nodes-neomundi.git');
+          assert.ok(!p.repository.directory && !p.private);
+          assert.equal(p.license, 'MIT');
+          assert.ok(p.author.name && p.author.email);
+          assert.ok(p.keywords.includes('n8n-community-node-package'));
+          assert.ok(p.devDependencies['@n8n/node-cli']);
+          const [major, minor] = lock.packages['node_modules/@n8n/node-cli'].version.split('.').map(Number);
+          assert.ok(major > 0 || (major === 0 && minor >= 23));
+          assert.deepEqual(p.n8n.credentials, ['dist/credentials/NeoMundiApi.credentials.js']);
+          assert.deepEqual(p.n8n.nodes, ['dist/nodes/NeoMundi/NeoMundi.node.js']);
+          for (const path of [...p.n8n.credentials, ...p.n8n.nodes]) {
+            assert.ok(fs.statSync(path.slice(5, -3) + '.ts').isFile());
+          }
+          NODE
+
+      - name: Require the existing npm package and an unused version
+        run: |
+          set -euo pipefail
+          curl -fsS https://registry.npmjs.org/n8n-workflow -o /dev/null
+          curl -fsS https://registry.npmjs.org/n8n-nodes-neomundi | jq -e '
+            .name == "n8n-nodes-neomundi" and (.versions | type == "object")
+            and (.versions | has("0.1.1") | not)
+          '
+
+      - run: npm install --global npm@11.19.1 --no-audit --no-fund
+      - run: npm ci --no-audit --no-fund
+      - run: npm run lint
+      - run: npm test
+      - run: npm run build
+      - run: npm run test:package
+      - run: npx --yes @n8n/scan-community-package .
+      - name: Inspect the archive and record its digest for review
+        id: pack
+        run: |
+          set -euo pipefail
+          archive=$(npm pack --silent --ignore-scripts --pack-destination "$RUNNER_TEMP")
+          archive="$RUNNER_TEMP/$archive"
+          tar -tzf "$archive" > "$RUNNER_TEMP/files.txt"
+          for entry in LICENSE NOTICE dist/nodes/NeoMundi/NeoMundi.node.js dist/credentials/NeoMundiApi.credentials.js; do
+            grep -Fx "package/$entry" "$RUNNER_TEMP/files.txt"
+          done
+          digest=$(sha256sum "$archive" | cut -d' ' -f1)
+          echo "digest=$digest" >> "$GITHUB_OUTPUT"
+          echo "n8n-v0.1.1 · $(git rev-parse HEAD) · SHA-256 $digest" >> "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: reviewed-dist-${{ steps.reviewed.outputs.revision }}
+          path: dist/
+          if-no-files-found: error
+          overwrite: true
+
+  stage:
+    name: Stage for separate npm approval
+    needs: preflight
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    environment: npm
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
+        with:
+          ref: ${{ needs.preflight.outputs.revision }}
+          persist-credentials: false
+      - uses: actions/setup-node@6044e13b5dc448c55e2357c09f80417699197238 # v6.2.0
+        with:
+          node-version: '24'
+          package-manager-cache: false
+          registry-url: https://registry.npmjs.org
+      - run: npm install --global npm@11.19.1 --ignore-scripts --no-audit --no-fund
+      - uses: actions/download-artifact@634f93cb2916e3fdff6788551b99b062d0335ce0 # v5.0.0
+        with:
+          name: reviewed-dist-${{ needs.preflight.outputs.revision }}
+          path: dist/
+      - name: Verify the reviewed build and request staging without running project scripts
+        env:
+          EXPECTED: ${{ needs.preflight.outputs.digest }}
+          NPM_CONFIG_IGNORE_SCRIPTS: 'true'
+        run: |
+          set -euo pipefail
+          archive=$(npm pack --silent --ignore-scripts --pack-destination "$RUNNER_TEMP")
+          actual=$(sha256sum "$RUNNER_TEMP/$archive" | cut -d' ' -f1)
+          [[ "$actual" == "$EXPECTED" ]]
+          npm stage publish --access public --provenance --ignore-scripts
+          echo "n8n-nodes-neomundi@0.1.1 staged. A maintainer must approve on npm." >> "$GITHUB_STEP_SUMMARY"
