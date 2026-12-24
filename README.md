@@ -1,12 +1,14 @@
 # NeoMundi for n8n
 
+**English** · [Français](https://github.com/neomundi-io/n8n-nodes-neomundi/blob/main/README_FR.md)
+
 Find out which AI calls in your workflow have a token count from the model provider. Check the response locally, inspect missing or estimated usage, then decide which calls to send to NeoMundi.
 
 ## Install on self-hosted n8n
 
 Open **Settings → Community nodes → Install** as the instance owner or an administrator. Enter [`n8n-nodes-neomundi`](https://www.npmjs.com/package/n8n-nodes-neomundi), review the community code notice and choose **Install**. Search for **NeoMundi** in the node picker.
 
-Version 0.1.0 was tested on self-hosted n8n 2.50.5. Availability on n8n Cloud has yet to be confirmed.
+The local example was tested with version **0.1.1** on self-hosted n8n **2.50.5**. Availability on n8n Cloud has yet to be confirmed.
 
 ## First run without a key
 
