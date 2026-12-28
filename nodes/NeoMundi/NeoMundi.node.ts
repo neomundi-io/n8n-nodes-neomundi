@@ -537,12 +537,12 @@ export class NeoMundi implements INodeType {
 					let result;
 					if (operation === 'buildMission') {
 						if (typeof data.missionId !== 'string' || !Array.isArray(data.steps)) {
-							throw new Error('Expected an item with missionId and an ordered steps array');
+							throw new NodeOperationError(this.getNode(), 'Expected an item with missionId and an ordered steps array', { itemIndex: i });
 						}
 						result = { manifest: buildMission(data.missionId, data.steps as unknown as StepClaim[],
 							data as Parameters<typeof buildMission>[2]) };
 					} else {
-						if (!Array.isArray(data.passes)) throw new Error('Expected an item with a passes array of manifests');
+						if (!Array.isArray(data.passes)) throw new NodeOperationError(this.getNode(), 'Expected an item with a passes array of manifests', { itemIndex: i });
 						result = { comparison: comparePasses(data.passes as unknown as MissionManifest[]) };
 					}
 					out.push({ json: result as unknown as IDataObject, pairedItem: { item: i } });
