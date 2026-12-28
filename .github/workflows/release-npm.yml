@@ -6,7 +6,7 @@ on:
   workflow_dispatch:
     inputs:
       tag:
-        description: Reviewed tag (n8n-v0.2.0)
+        description: Reviewed tag (n8n-v0.2.0-review.2)
         type: string
         required: true
       confirmation:
@@ -41,7 +41,7 @@ jobs:
           set -euo pipefail
           [[ "$GITHUB_REPOSITORY" == "neomundi-io/n8n-nodes-neomundi" ]]
           [[ "$GITHUB_REF" == "refs/heads/main" && "$PROTECTED" == "true" ]]
-          [[ "$REQUESTED_TAG" == "n8n-v0.2.0" && "$CONFIRMATION" == "PUBLISH_TO_NPM" ]]
+          [[ "$REQUESTED_TAG" == "n8n-v0.2.0-review.2" && "$CONFIRMATION" == "PUBLISH_TO_NPM" ]]
 
       - name: Check that the npm environment requires the designated GitHub account
         env:
@@ -57,7 +57,7 @@ jobs:
 
       - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
         with:
-          ref: refs/tags/n8n-v0.2.0
+          ref: refs/tags/n8n-v0.2.0-review.2
           fetch-depth: 0
           persist-credentials: false
       - name: Pin the approved source from main
@@ -125,7 +125,7 @@ jobs:
           done
           digest=$(sha256sum "$archive" | cut -d' ' -f1)
           echo "digest=$digest" >> "$GITHUB_OUTPUT"
-          echo "n8n-v0.2.0 · $(git rev-parse HEAD) · SHA-256 $digest" >> "$GITHUB_STEP_SUMMARY"
+          echo "n8n-v0.2.0-review.2 · $(git rev-parse HEAD) · SHA-256 $digest" >> "$GITHUB_STEP_SUMMARY"
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
           name: reviewed-dist-${{ steps.reviewed.outputs.revision }}
