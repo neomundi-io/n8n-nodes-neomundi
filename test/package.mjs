@@ -76,6 +76,32 @@ try {
     return item.json;
   }
 
+  async function localMission(operation, json) {
+    const [[item]] = await node.execute.call({
+      getNodeParameter: () => operation,
+      getInputData: () => [{ json }],
+      continueOnFail: () => false,
+      getNode: () => ({ name: 'Mission' }),
+    });
+    return item.json;
+  }
+  const steps = [{ kind: 'model_call', name: 'draft', tokenCount: 0 }];
+  const input = { missionId: 'offline', measurementVersions: ['3.8.0'], steps };
+  const { manifest: first } = await localMission('buildMission', input);
+  const legacy = JSON.parse(JSON.stringify(first));
+  delete legacy.steps[0].tokenCount;
+  const { comparison } = await localMission('comparePasses', { passes: [legacy, first] });
+  assert.equal(first.succeeded, null);
+  assert.deepEqual(comparison.changes, [
+    { index: 0, kind: 'model_call', name: 'draft', field: 'tokenCount', values: [null, 0] },
+  ]);
+  const { comparison: refused } = await localMission('comparePasses', {
+    passes: [first, { ...first, measurementVersions: [] }],
+  });
+  assert.equal(refused.refusedBecause, 'measurement_version_missing');
+  assert.equal(comparison.betterPass, null);
+  assert.ok(existsSync(join(dir, 'examples/02_mission_passes.json')));
+
   const usage = { usage: { prompt_tokens: 10, completion_tokens: 7, total_tokens: 17 } };
   assert.equal((await measure(usage, false)).status, 'not_submitted_local_only');
   assert.equal((await measure({ output: 'agent reply' }, true)).status, 'not_submitted_no_token_count');

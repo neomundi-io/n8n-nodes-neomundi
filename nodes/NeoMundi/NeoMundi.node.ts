@@ -7,6 +7,8 @@ import type {
 } from 'n8n-workflow';
 import { NodeConnectionTypes, NodeOperationError } from 'n8n-workflow';
 
+import { buildMission, type MissionManifest, type StepClaim } from '../../core/mission';
+import { comparePasses } from '../../core/compare';
 import { recordAction } from '../../core/action';
 import { decide } from '../../core/decide';
 import { REFUSALS, refused, submitted, type Outcome } from '../../core/outcome';
@@ -105,7 +107,7 @@ export class NeoMundi implements INodeType {
 					// sur une operation qui ne l'ouvre jamais. C'est l'interface qui
 					// demande un peu trop, pas le comportement qui change --
 					// `recordAction` n'ouvre aucun socket et ne facture rien.
-					show: { operation: ['measure', 'observeStream', 'recordAction'] },
+					show: { operation: ['measure', 'observeStream', 'recordAction', 'buildMission', 'comparePasses'] },
 				},
 			},
 		],
@@ -117,6 +119,18 @@ export class NeoMundi implements INodeType {
 				type: 'options',
 				noDataExpression: true,
 				options: [
+					{
+						name: 'Build Mission Manifest',
+						value: 'buildMission',
+						description: 'Group ordered steps from the input item into a local mission manifest',
+						action: 'Build a mission manifest',
+					},
+					{
+						name: 'Compare Mission Passes',
+						value: 'comparePasses',
+						description: 'Compare aligned steps across input manifests of the same mission',
+						action: 'Compare mission passes',
+					},
 					{
 						name: 'Measure Model Interaction',
 						value: 'measure',
@@ -515,6 +529,31 @@ export class NeoMundi implements INodeType {
 		// donc elle ne peut pas varier d un element a l autre, et la lire par
 		// element suggererait le contraire.
 		const operation = this.getNodeParameter('operation', 0, 'measure') as string;
+
+		if (operation === 'buildMission' || operation === 'comparePasses') {
+			for (const [i, item] of items.entries()) {
+				try {
+					const data = item.json;
+					let result;
+					if (operation === 'buildMission') {
+						if (typeof data.missionId !== 'string' || !Array.isArray(data.steps)) {
+							throw new Error('Expected an item with missionId and an ordered steps array');
+						}
+						result = { manifest: buildMission(data.missionId, data.steps as unknown as StepClaim[],
+							data as Parameters<typeof buildMission>[2]) };
+					} else {
+						if (!Array.isArray(data.passes)) throw new Error('Expected an item with a passes array of manifests');
+						result = { comparison: comparePasses(data.passes as unknown as MissionManifest[]) };
+					}
+					out.push({ json: result as unknown as IDataObject, pairedItem: { item: i } });
+				} catch (error) {
+					const message = error instanceof Error ? error.message : 'Invalid mission input';
+					if (!this.continueOnFail()) throw new NodeOperationError(this.getNode(), message, { itemIndex: i });
+					out.push({ json: { error: message }, pairedItem: { item: i } });
+				}
+			}
+			return [out];
+		}
 
 		if (operation === 'recordAction') {
 			// 🟢 Aucune socket, aucune facture : on valide une declaration contre
