@@ -4,6 +4,10 @@
 
 Find out which AI calls in your workflow have a token count from the model provider. Check the response locally, inspect missing or estimated usage, then decide which calls to send to NeoMundi.
 
+## NeoMundi Agentic Metrology
+
+Import [the local example](examples/02_mission_passes.json) into n8n. It uses two synthetic counts (151 and 152) and requires no API key. **Build Mission Manifest** accepts one item with `missionId`, `measurementVersions` and ordered `steps`. Map the upstream model measurement’s `tokenCount` and `requestId` to its step. Supply action and decision objects from the corresponding NeoMundi operations. **Compare Mission Passes** accepts one item containing `passes: [manifestA, manifestB]`. Compare passes with matching mission IDs, aligned steps and the same known measurement version. Missing counts remain unknown. The output lists changes and leaves business success undetermined.
+
 ## Install on self-hosted n8n
 
 Open **Settings → Community nodes → Install** as the instance owner or an administrator. Enter [`n8n-nodes-neomundi`](https://www.npmjs.com/package/n8n-nodes-neomundi), review the community code notice and choose **Install**. Search for **NeoMundi** in the node picker.

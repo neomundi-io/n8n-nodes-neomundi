@@ -50,6 +50,7 @@ export type ComparisonRefusal =
   | 'fewer_than_two_passes'
   | 'unknown_mission_contract'
   | 'mission_ids_differ'
+  | 'measurement_version_missing'
   | 'measurement_versions_differ'
   | 'steps_do_not_align';
 
@@ -59,8 +60,8 @@ export interface StepChange {
   readonly kind: StepKind;
   readonly name: string;
   /** Le champ qui a change, et ses valeurs par passe, dans l'ordre donne. */
-  readonly field: 'measured' | 'attested' | 'actionStatus' | 'decisionOutcome';
-  readonly values: readonly (string | boolean | null)[];
+  readonly field: 'measured' | 'attested' | 'actionStatus' | 'decisionOutcome' | 'tokenCount';
+  readonly values: readonly (string | number | boolean | null)[];
 }
 
 export interface PassSummary {
@@ -172,6 +173,9 @@ export function comparePasses(passes: readonly MissionManifest[]): PassCompariso
 
   // 🔴 La comparabilite, et c est la regle du SDK : deux resultats produits
   // sous deux versions de mesure differentes ne sont pas comparables.
+  if (passes.some((p) => !p.measurementVersions.length)) {
+    return refuser(passes, 'measurement_version_missing', 'A measurement version is required for every pass.');
+  }
   const versions = Array.from(new Set(passes.flatMap((p) => p.measurementVersions))).sort();
   if (versions.length > 1) {
     return refuser(
@@ -204,10 +208,11 @@ export function comparePasses(passes: readonly MissionManifest[]): PassCompariso
       'attested',
       'actionStatus',
       'decisionOutcome',
+      'tokenCount',
     ];
     for (const field of champs) {
-      const valeurs = colonne.map((s) => s[field] as string | boolean | null);
-      if (new Set(valeurs.map((v) => String(v))).size > 1) {
+      const valeurs = colonne.map((s) => s[field] ?? null);
+      if (new Set(valeurs).size > 1) {
         changes.push({
           index: reference[i].index,
           kind: reference[i].kind,

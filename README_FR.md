@@ -4,6 +4,10 @@
 
 Votre workflow appelle un modèle. Pouvez-vous retrouver combien de jetons le fournisseur a comptés pour cet appel ? Le nœud NeoMundi distingue un décompte fourni, une estimation et une donnée manquante. Commencez par un contrôle local, sans clé API.
 
+## NeoMundi Agentic Metrology
+
+Importez [l’exemple local](examples/02_mission_passes.json) dans n8n. Il utilise deux décomptes fictifs (151 et 152) et fonctionne sans clé. **Build Mission Manifest** reçoit un item avec `missionId`, `measurementVersions` et les `steps` dans leur ordre d’exécution. Reportez sur chaque étape modèle les champs `tokenCount` et `requestId` de la mesure. Pour les actions et décisions, utilisez les objets issus des opérations NeoMundi correspondantes. **Compare Mission Passes** reçoit un item contenant `passes: [manifesteA, manifesteB]`. Utilisez le même identifiant de mission, des étapes alignées et la même version de mesure connue. Un décompte absent reste inconnu. La sortie indique les changements observés et laisse le succès métier indéterminé.
+
 ## Installer sur n8n auto-hébergé
 
 1. Avec un compte propriétaire ou administrateur, ouvrez **Settings → Community nodes → Install**.

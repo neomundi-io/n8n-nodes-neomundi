@@ -45,7 +45,7 @@
  * ne vaut pas attestation.
  */
 
-import { ACTION_EXECUTED } from './action';
+import { ACTION_CONTRACT, ACTION_EXECUTED, ACTION_STATUSES } from './action';
 import type { ConsumerAction } from './action';
 import { DECISION_CONTRACT } from './stream';
 import type { ConsumerDecision } from './stream';
@@ -86,6 +86,7 @@ export interface StepClaim {
    * de la reponse, pas dans l'en-tete `X-Request-ID`.
    */
   readonly requestId?: string | null;
+  readonly tokenCount?: number | null;
   /** L'agent et la session, DECLARES. Jamais inferes. */
   readonly agent?: string | null;
   readonly session?: string | null;
@@ -99,6 +100,7 @@ export interface StepClaim {
 /** Une etape retenue. Elle ne porte que ce qui a ete controle. */
 export interface MissionStep {
   readonly index: number;
+  readonly tokenCount?: number | null;
   readonly kind: StepKind;
   readonly name: string;
   readonly at: string | null;
@@ -185,11 +187,25 @@ function retenirEtape(claim: StepClaim, index: number): MissionStep {
   const decision = claim.decision ?? null;
   const requestId = texte(claim.requestId);
 
+  const tokenCount = claim.tokenCount ?? null;
+  if (tokenCount !== null && (!Number.isSafeInteger(tokenCount) || tokenCount < 0)) {
+    throw new Error('tokenCount must be a non-negative integer or null');
+  }
+  if (!STEP_KINDS.includes(claim.kind) || !texte(claim.name)) {
+    throw new Error('Each mission step requires a known kind and a name');
+  }
+  if (action && (action.actionContract !== ACTION_CONTRACT ||
+      !ACTION_STATUSES.includes(action.status) || typeof action.attested !== 'boolean' ||
+      action.attested !== Boolean(texte(action.attestedByRequestId)) ||
+      (action.status === ACTION_EXECUTED && (!action.attested || action.join?.valid !== true)))) {
+    throw new Error('Expected the action object returned by Record Consumer Action');
+  }
   const attested = action ? action.attested : false;
 
   return {
     index,
     kind: claim.kind,
+    tokenCount,
     name: claim.name,
     at: texte(claim.at),
     requestId,
@@ -333,6 +349,9 @@ export function canonicalLines(manifest: MissionManifest): readonly string[] {
         step.decisionOutcome ?? '',
       ].join('\t'),
     );
+    if (step.tokenCount != null) {
+      lignes.push(`tokenCount\t${step.index}\t${step.tokenCount}`);
+    }
   }
   for (const receipt of manifest.receipts) {
     lignes.push(`receipt\t${receipt}`);
