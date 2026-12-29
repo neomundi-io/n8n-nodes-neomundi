@@ -6,6 +6,8 @@ Votre workflow appelle un modèle. Pouvez-vous retrouver combien de jetons le fo
 
 ## NeoMundi Agentic Metrology
 
+Cet exemple nécessite **n8n-nodes-neomundi 0.2.0**. [Campaign 001](https://station.neomundi.org/agentic-mission-001.html) utilise la [version construite depuis le tag de revue](https://github.com/neomundi-io/n8n-nodes-neomundi/tree/n8n-v0.2.0-review.2). Le 29 décembre 2026, npm servait encore la 0.1.1. [Vérifier la version actuellement distribuée](https://registry.npmjs.org/n8n-nodes-neomundi/latest).
+
 Importez [l’exemple local](examples/02_mission_passes.json) dans n8n. Il utilise deux décomptes fictifs (151 et 152) et fonctionne sans clé. **Build Mission Manifest** reçoit un item avec `missionId`, `measurementVersions` et les `steps` dans leur ordre d’exécution. Reportez sur chaque étape modèle les champs `tokenCount` et `requestId` de la mesure. Pour les actions et décisions, utilisez les objets issus des opérations NeoMundi correspondantes. **Compare Mission Passes** reçoit un item contenant `passes: [manifesteA, manifesteB]`. Utilisez le même identifiant de mission, des étapes alignées et la même version de mesure connue. Un décompte absent reste inconnu. La sortie indique les changements observés et laisse le succès métier indéterminé.
 
 ## Installer sur n8n auto-hébergé
@@ -14,7 +16,7 @@ Importez [l’exemple local](examples/02_mission_passes.json) dans n8n. Il utili
 2. Saisissez [`n8n-nodes-neomundi`](https://www.npmjs.com/package/n8n-nodes-neomundi). Lisez l’avertissement sur le code communautaire et choisissez **Install**.
 3. Recherchez **NeoMundi** dans la liste des nœuds.
 
-L’exemple local a été testé avec la version **0.1.1** sur n8n **2.50.5** auto-hébergé. La disponibilité sur n8n Cloud reste à confirmer.
+Le premier essai de comptage des jetons a été testé avec la version **0.1.1** sur n8n **2.50.5** auto-hébergé. La disponibilité sur n8n Cloud reste à confirmer.
 
 ## Premier essai sans clé
 
