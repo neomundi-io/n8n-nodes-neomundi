@@ -41,15 +41,17 @@ try {
   assert.deepEqual(credential.authenticate.properties.headers, {
     'X-API-Key': '={{$credentials.apiKey}}',
   });
-  assert.match(node.description.icon, /^file:/);
-  assert.match(credential.icon, /^file:/);
-  const credentialIcon = join(dirname(credentialPath), credential.icon.slice(5));
+  for (const [icons, entry] of [[node.description.icon, nodePath], [credential.icon, credentialPath]]) {
+    for (const theme of ['light', 'dark']) {
+      assert.match(icons[theme], /^file:/);
+      assert.ok(existsSync(join(dir, dirname(entry), icons[theme].slice(5))));
+    }
+  }
   const options = node.description.properties;
   for (const toggle of ['submit', 'runStream']) {
     assert.equal(options.find(p => p.name === toggle).default, false);
   }
-  const icon = join(dirname(nodePath), node.description.icon.slice(5));
-  for (const file of [icon, credentialIcon, manifest.types, 'LICENSE', 'NOTICE', 'LIMITATIONS.md']) {
+  for (const file of [manifest.types, 'LICENSE', 'NOTICE', 'LIMITATIONS.md']) {
     assert.ok(existsSync(join(dir, file)), 'Missing from package: ' + file);
   }
 

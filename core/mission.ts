@@ -162,11 +162,7 @@ export interface MissionManifest {
 }
 
 const PHRASE_SANS_REUSSITE =
-  'ce manifeste ne dit PAS que la mission a reussi. Il dit quelles ' +
-  'observations ont ete prises, lesquelles sont attestees par un ' +
-  'identifiant relisible, et ce qui manque. La reussite metier appartient ' +
-  'au registre de l application, jamais a une mesure. Un recu signe atteste ' +
-  'qu une mesure a eu lieu, pas qu une action a abouti.';
+  'The manifest records observations, retrievable evidence and missing steps. A signed receipt attests a measurement. The application determines mission success.';
 
 function texte(valeur: string | null | undefined): string | null {
   const v = (valeur ?? '').trim();
@@ -245,8 +241,7 @@ export function buildMission(
     // impossible a rejoindre plus tard, et impossible a citer. On refuse
     // plutot que d en fabriquer un.
     throw new Error(
-      'buildMission: missionId est obligatoire et doit etre declare par le ' +
-        'workflow. Aucun identifiant n est invente ici.',
+      'buildMission: the workflow must supply a missionId.',
     );
   }
 
@@ -394,10 +389,7 @@ export function sealMission(
       lines: lignes.length,
       digest: digest(contenu),
       digestMeans:
-        'empreinte des lignes canoniques de ce manifeste. Elle atteste que ' +
-        'la LISTE des observations et des etapes n a pas change. Elle ' +
-        'n atteste NI le contenu des observations -- que le serveur signe de ' +
-        'son cote -- NI la reussite de la mission.',
+        'Fingerprint of the canonical manifest lines. It covers the list of steps and observations. It does not attest observation content or mission success.',
     },
   };
 }

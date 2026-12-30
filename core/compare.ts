@@ -95,10 +95,7 @@ export interface PassComparison {
 }
 
 const PHRASE_SANS_VERDICT =
-  'aucune passe n est declaree meilleure qu une autre. Ce module dit ce qui ' +
-  'a CHANGE entre deux executions. Decider si un changement est une ' +
-  'amelioration, une regression ou du bruit est un jugement, et le jugement ' +
-  'appartient au consommateur -- pas a l instrument.';
+  'The comparison reports changes between runs. The consumer determines whether they represent improvement, regression or noise.';
 
 function resumer(manifest: MissionManifest): PassSummary {
   return {
@@ -145,8 +142,7 @@ export function comparePasses(passes: readonly MissionManifest[]): PassCompariso
     return refuser(
       passes,
       'fewer_than_two_passes',
-      `${passes.length} passe(s) fournie(s) : il n y a rien a comparer. Une ` +
-        'passe seule est une mesure, pas une comparaison.',
+      `Received ${passes.length} passes. Comparison requires at least two.`,
     );
   }
 
@@ -155,8 +151,7 @@ export function comparePasses(passes: readonly MissionManifest[]): PassCompariso
     return refuser(
       passes,
       'unknown_mission_contract',
-      `${inconnues.length} passe(s) ne portent pas ${MISSION_CONTRACT} : leur ` +
-        'forme n est pas celle que ce module sait lire.',
+      `${inconnues.length} passes do not use the supported contract ${MISSION_CONTRACT}.`,
     );
   }
 
@@ -165,9 +160,7 @@ export function comparePasses(passes: readonly MissionManifest[]): PassCompariso
     return refuser(
       passes,
       'mission_ids_differ',
-      `les passes portent ${identifiants.length} identifiants de mission ` +
-        `differents (${identifiants.join(', ')}) : ce serait comparer deux ` +
-        'missions, pas deux executions de la meme.',
+      `The passes refer to different missions (${identifiants.join(', ')}).`,
     );
   }
 
@@ -181,10 +174,7 @@ export function comparePasses(passes: readonly MissionManifest[]): PassCompariso
     return refuser(
       passes,
       'measurement_versions_differ',
-      `les passes declarent ${versions.length} measurement_version differentes ` +
-        `(${versions.join(', ')}). Deux resultats produits sous deux versions ` +
-        'differentes ne sont pas comparables pour une meme entree : la ' +
-        'comparaison est refusee plutot que rendue avec une reserve.',
+      `Passes using different measurement versions (${versions.join(', ')}) cannot be compared.`,
     );
   }
 
@@ -194,8 +184,7 @@ export function comparePasses(passes: readonly MissionManifest[]): PassCompariso
     return refuser(
       passes,
       'steps_do_not_align',
-      'les etapes des passes ne s alignent pas sur (index, kind, name) : ' +
-        'aligner par position seule ferait comparer une etape avec une autre.',
+      'Steps must align by index, kind and name. Aligning by position alone could compare different steps.',
     );
   }
 

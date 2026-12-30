@@ -24,7 +24,7 @@ import {
 /**
  * The NeoMundi node.
  *
- * 🔴 WHAT THIS NODE DOES NOT DO
+ * ðŸ”´ WHAT THIS NODE DOES NOT DO
  *
  * It does not instrument n8n. A community node is a node in a workflow; it
  * cannot wrap another node's model call, and nothing here pretends to. The
@@ -39,7 +39,7 @@ export class NeoMundi implements INodeType {
 	description: INodeTypeDescription = {
 		displayName: 'NeoMundi',
 		name: 'neoMundi',
-		icon: 'file:neomundi.svg',
+		icon: { light: 'file:neomundi.svg', dark: 'file:neomundi.dark.svg' },
 		usableAsTool: true,
 		group: ['transform'],
 		version: 1,
@@ -49,19 +49,19 @@ export class NeoMundi implements INodeType {
 		defaults: { name: 'NeoMundi' },
 		inputs: [NodeConnectionTypes.Main],
 		outputs: [NodeConnectionTypes.Main],
-		// 🔴 UNE SEULE ENTREE, ET SANS GARDE SUR L INTERRUPTEUR. C EST UN CORRECTIF.
+		// ðŸ”´ UNE SEULE ENTREE, ET SANS GARDE SUR L INTERRUPTEUR. C EST UN CORRECTIF.
 		//
 		// La version livree declarait
 		// `displayOptions: { show: { submit: [true] } }`. `submit` appartient a
 		// l operation `measure` ; `observeStream` ne le porte pas. La
-		// credential n etait donc jamais « affichee » pour elle, et n8n levait
+		// credential n etait donc jamais Â« affichee Â» pour elle, et n8n levait
 		// `NodeOperationError: Credentials not found`.
 		//
-		// 🔴 Mesure du 2026-12-03 dans une VRAIE instance n8n : les trois
+		// ðŸ”´ Mesure du 2026-12-03 dans une VRAIE instance n8n : les trois
 		// epreuves qui ouvrent un flux echouaient toutes les trois. La capacite
 		// etait INUTILISABLE telle que livree.
 		//
-		// 🔴 ET POURQUOI DEUX ENTREES NE CORRIGENT PAS -- lu dans la source de
+		// ðŸ”´ ET POURQUOI DEUX ENTREES NE CORRIGENT PAS -- lu dans la source de
 		// n8n, `node-execution-context.js:222` :
 		//
 		//     nodeCredentialDescription =
@@ -74,16 +74,16 @@ export class NeoMundi implements INodeType {
 		// reelle l a dit une seconde fois.
 		//
 		// Et `displayOptions.show` ET-e les parametres differents : aucune
-		// declaration unique ne peut exprimer « requise si `submit` OU si
-		// `runStream` ». Le garde sur l interrupteur est donc RETIRE.
+		// declaration unique ne peut exprimer Â« requise si `submit` OU si
+		// `runStream` Â». Le garde sur l interrupteur est donc RETIRE.
 		//
-		// ⚠ CE QUE CELA COUTE, DIT PLUTOT QUE TU : le champ de credential
+		// âš  CE QUE CELA COUTE, DIT PLUTOT QUE TU : le champ de credential
 		// s affiche aussi sur les chemins qui ne le lisent jamais -- l essai a
 		// blanc des deux operations. Ces chemins n ouvrent toujours aucun
 		// socket et ne facturent rien ; c est l interface qui demande un peu
 		// plus tot, pas le comportement qui change.
 		//
-		// 🟢 La condition retenue nomme les operations plutot que rien : une
+		// ðŸŸ¢ La condition retenue nomme les operations plutot que rien : une
 		// operation future non declaree ici serait refusee, pas servie par
 		// defaut.
 		credentials: [
@@ -93,7 +93,7 @@ export class NeoMundi implements INodeType {
 				// require a credential before making their first request.
 				required: false,
 				displayOptions: {
-					// 🔴 `recordAction` EST DECLAREE ICI, et elle ne lit AUCUNE
+					// ðŸ”´ `recordAction` EST DECLAREE ICI, et elle ne lit AUCUNE
 					// credential.
 					//
 					// C'est contre-intuitif, et c'est pourtant obligatoire : n8n fait
@@ -103,7 +103,7 @@ export class NeoMundi implements INodeType {
 					// donc INUTILISABLE -- exactement le defaut livre une fois avec
 					// `show: { submit: [true] }`, et mesure dans une instance reelle.
 					//
-					// ⚠ Le cout, dit plutot que tu : le champ de credential s'affiche
+					// âš  Le cout, dit plutot que tu : le champ de credential s'affiche
 					// sur une operation qui ne l'ouvre jamais. C'est l'interface qui
 					// demande un peu trop, pas le comportement qui change --
 					// `recordAction` n'ouvre aucun socket et ne facture rien.
@@ -153,7 +153,7 @@ export class NeoMundi implements INodeType {
 						action: 'Record a consumer action',
 					},
 				],
-				// 🔴 `measure` RESTE le defaut, et c est la garantie de
+				// ðŸ”´ `measure` RESTE le defaut, et c est la garantie de
 				// compatibilite : un workflow existant ne porte aucun champ
 				// `operation`, `getNodeParameter` rend donc le defaut, et son
 				// chemin est celui d avant -- a l octet.
@@ -185,6 +185,7 @@ export class NeoMundi implements INodeType {
 			{
 				displayName: 'Token Count',
 				name: 'declaredTokenCount',
+				required: true,
 				type: 'number',
 				default: 0,
 				displayOptions: { show: { operation: ['measure'], mode: ['declared'] } },
@@ -205,7 +206,7 @@ export class NeoMundi implements INodeType {
 				displayName: 'Model Name',
 				name: 'modelName',
 				displayOptions: { show: { operation: ['measure'] } },
-				type: 'string',
+				type: 'hidden',
 				default: '',
 				description:
 					'Identifier of the model the workflow called. Left out when empty.',
@@ -213,6 +214,7 @@ export class NeoMundi implements INodeType {
 			{
 				displayName: 'Submit',
 				name: 'submit',
+				required: true,
 				displayOptions: { show: { operation: ['measure'] } },
 				type: 'boolean',
 				default: false,
@@ -227,6 +229,21 @@ export class NeoMundi implements INodeType {
 				placeholder: 'Add Field',
 				default: {},
 				options: [
+					{
+						displayName: 'Measurement Context ID',
+						name: 'measurementContextId',
+						type: 'string',
+						default: '',
+						description:
+							'Isolates this lane from the account default, so an A/B arm does not share a baseline with the rest. Written into metadata.measurement_context_id, which the API already honours; the API normalises it, and the lane it actually used comes back in signal.measurementContext.',
+					},
+					{
+						displayName: 'Metadata (JSON)',
+						name: 'metadata',
+						type: 'json',
+						default: '',
+						description: 'Opaque object forwarded for tracing',
+					},
 					{
 						displayName: 'Prompt',
 						name: 'llmPrompt',
@@ -243,27 +260,12 @@ export class NeoMundi implements INodeType {
 						description:
 							'Response text. This is what triggers the server-side semantic checks; without it no signal is measured.',
 					},
-					{
-						displayName: 'Metadata (JSON)',
-						name: 'metadata',
-						type: 'json',
-						default: '',
-						description: 'Opaque object forwarded for tracing',
-					},
-					{
-						displayName: 'Measurement Context ID',
-						name: 'measurementContextId',
-						type: 'string',
-						default: '',
-						description:
-							'Isolates this lane from the account default, so an A/B arm does not share a baseline with the rest. Written into metadata.measurement_context_id, which the API already honours; the API normalises it, and the lane it actually used comes back in signal.measurementContext.',
-					},
 				],
 			},
 			// ==========================================================
-			// Operation « Observe Governed Generation » -- EXPERIMENTAL
+			// Operation Â« Observe Governed Generation Â» -- EXPERIMENTAL
 			//
-			// 🔴 CE QUE CETTE OPERATION FAIT DE DIFFERENT, ET QU IL FAUT DIRE
+			// ðŸ”´ CE QUE CETTE OPERATION FAIT DE DIFFERENT, ET QU IL FAUT DIRE
 			//
 			// `measure` observe un appel que le workflow a DEJA fait. Celle-ci
 			// FAIT l appel, a travers NeoMundi, pour pouvoir en lire les
@@ -272,12 +274,12 @@ export class NeoMundi implements INodeType {
 			// NeoMundi -- et c est pourquoi son interrupteur est a l arret par
 			// defaut et le dit en clair.
 			//
-			// 🔴 ET LA LIMITE STRUCTURELLE, DITE ICI PLUTOT QUE DECOUVERTE
+			// ðŸ”´ ET LA LIMITE STRUCTURELLE, DITE ICI PLUTOT QUE DECOUVERTE
 			//
-			// Un nœud n8n rend ses elements A LA FIN de son execution. Une
+			// Un nÅ“ud n8n rend ses elements A LA FIN de son execution. Une
 			// bifurcation DANS LE GRAPHE avant la fin de la generation est
-			// donc impossible, et aucune version de ce nœud ne la rendra
-			// possible. Ce qui est possible : le nœud cesse de lire quand une
+			// donc impossible, et aucune version de ce nÅ“ud ne la rendra
+			// possible. Ce qui est possible : le nÅ“ud cesse de lire quand une
 			// condition DECLAREE PAR L AUTEUR se produit -- une bifurcation
 			// dans le chemin d execution du consommateur.
 			// ==========================================================
@@ -294,6 +296,7 @@ export class NeoMundi implements INodeType {
 			{
 				displayName: 'Run Generation',
 				name: 'runStream',
+				required: true,
 				type: 'boolean',
 				default: false,
 				displayOptions: { show: { operation: ['observeStream'] } },
@@ -314,6 +317,7 @@ export class NeoMundi implements INodeType {
 			{
 				displayName: 'Action Status',
 				name: 'actionStatus',
+				required: true,
 				type: 'options',
 				default: 'attempted',
 				displayOptions: { show: { operation: ['recordAction'] } },
@@ -330,7 +334,7 @@ export class NeoMundi implements INodeType {
 			{
 				displayName: 'Attested by Observation ID',
 				name: 'attestedByRequestId',
-				type: 'string',
+				type: 'hidden',
 				default: '',
 				displayOptions: { show: { operation: ['recordAction'] } },
 				placeholder: '={{ $json.requestId }}',
@@ -359,6 +363,7 @@ export class NeoMundi implements INodeType {
 			{
 				displayName: 'Continuous Measurement (Runtime)',
 				name: 'runtimeMeasurement',
+				required: true,
 				type: 'options',
 				default: 'serverDefault',
 				displayOptions: { show: { operation: ['observeStream'] } },
@@ -388,6 +393,7 @@ export class NeoMundi implements INodeType {
 			{
 				displayName: 'Stop Reading When',
 				name: 'stopWhen',
+				required: true,
 				type: 'options',
 				default: 'never',
 				displayOptions: { show: { operation: ['observeStream'] } },
@@ -429,6 +435,7 @@ export class NeoMundi implements INodeType {
 			{
 				displayName: 'Signal Output',
 				name: 'signalOutput',
+				required: true,
 				type: 'options',
 				default: 'summary',
 				displayOptions: { show: { operation: ['observeStream'] } },
@@ -525,7 +532,7 @@ export class NeoMundi implements INodeType {
 		const items = this.getInputData();
 		const out: INodeExecutionData[] = [];
 
-		// 🔴 Lu UNE fois, hors de la boucle : l operation est `noDataExpression`,
+		// ðŸ”´ Lu UNE fois, hors de la boucle : l operation est `noDataExpression`,
 		// donc elle ne peut pas varier d un element a l autre, et la lire par
 		// element suggererait le contraire.
 		const operation = this.getNodeParameter('operation', 0, 'measure') as string;
@@ -556,7 +563,7 @@ export class NeoMundi implements INodeType {
 		}
 
 		if (operation === 'recordAction') {
-			// 🟢 Aucune socket, aucune facture : on valide une declaration contre
+			// ðŸŸ¢ Aucune socket, aucune facture : on valide une declaration contre
 			// la decision qui la precede. Rien n est appele.
 			for (let i = 0; i < items.length; i++) {
 				out.push(...recordActionOne(this, i));
@@ -576,7 +583,7 @@ export class NeoMundi implements INodeType {
 						json: {
 							status: 'refused',
 							refusal: REFUSALS.TRANSPORT_ERROR,
-							// ⚠ Le message de `StreamError` ne recopie jamais le corps
+							// âš  Le message de `StreamError` ne recopie jamais le corps
 							// de la requete : la cle du fournisseur n atteint donc pas
 							// cet element de workflow.
 							detail: (err as Error).message,
@@ -593,7 +600,7 @@ export class NeoMundi implements INodeType {
 			try {
 				outcome = await measureOne(this, items, i);
 			} catch (err) {
-				// 🔴 A defect here is reported as an outcome, by name, when the
+				// ðŸ”´ A defect here is reported as an outcome, by name, when the
 				// workflow asked to continue -- never silently swallowed.
 				if (!this.continueOnFail()) {
 					throw new NodeOperationError(this.getNode(), err instanceof Error ? err : 'NeoMundi operation failed', { itemIndex: i });
@@ -631,9 +638,10 @@ async function measureOne(
 ): Promise<Outcome> {
 	const mode = ctx.getNodeParameter('mode', i) as 'auto' | 'declared';
 	const submit = ctx.getNodeParameter('submit', i) as boolean;
-	const modelNameRaw = ctx.getNodeParameter('modelName', i, '') as string;
-	const modelName = modelNameRaw.trim() === '' ? undefined : modelNameRaw.trim();
 	const additional = ctx.getNodeParameter('additional', i, {}) as Record<string, unknown>;
+	// Fall back to the original parameter for saved workflows.
+	const modelName = asNonEmptyString(additional.modelName ?? ctx.getNodeParameter('modelName', i, ''));
+	const parsedMetadata = parseMetadata(ctx, i, additional.metadata);
 
 	const decision = decide({
 		json: items[i].json,
@@ -669,7 +677,7 @@ async function measureOne(
 	const llmPrompt = asNonEmptyString(additional.llmPrompt);
 	const llmResponse = asNonEmptyString(additional.llmResponse);
 	const metadata = withMeasurementContext(
-		parseMetadata(additional.metadata),
+		parsedMetadata,
 		asNonEmptyString(additional.measurementContextId),
 	);
 
@@ -715,14 +723,14 @@ async function measureOne(
 			latencyMs: decision.latencyMs as number,
 			...(modelName === undefined ? {} : { modelName }),
 			measurementVersion: res.measurementVersion,
-			// 🔴 LA LIGNE QUI MANQUAIT.
+			// ðŸ”´ LA LIGNE QUI MANQUAIT.
 			//
 			// `submitObservation` analysait deja `governance.decision` et
 			// `measurement.status` -- et cet appel les JETAIT. Un workflow
 			// apprenait donc QU on avait mesure, jamais CE QU on avait
 			// mesure, et ne pouvait brancher sur rien.
 			//
-			// ⚠ Et noter la collision de noms, qui a probablement nourri le
+			// âš  Et noter la collision de noms, qui a probablement nourri le
 			// defaut : `decision` ci-dessus est la variable LOCALE de
 			// `decide()`, l eligibilite du COMPTAGE DE JETONS. La decision de
 			// GOUVERNANCE est `res.signal.governance.decision`. Les deux mots
@@ -748,7 +756,7 @@ function asNonEmptyString(v: unknown): string | undefined {
 /**
  * Write the declared lane into the metadata the API already honours.
  *
- * 🔴 NO NEW TRANSPORT, AND NO NEW SERVER FIELD.
+ * ðŸ”´ NO NEW TRANSPORT, AND NO NEW SERVER FIELD.
  *
  * `POST /v1/govern` resolves its measurement context from, in order, its own
  * dedicated field then `metadata.measurement_context_id` then
@@ -757,7 +765,7 @@ function asNonEmptyString(v: unknown): string | undefined {
  * So an experimental arm needs one key written into an object that is already
  * on the wire, and nothing else.
  *
- * 🔴 THE AUTHOR'S METADATA IS NEVER DROPPED, AND NEVER SILENTLY OVERRIDDEN.
+ * ðŸ”´ THE AUTHOR'S METADATA IS NEVER DROPPED, AND NEVER SILENTLY OVERRIDDEN.
  *
  * A dedicated field is more explicit than a hand-rolled JSON key, so it wins
  * when both are set -- but only over that ONE key, and every other key the
@@ -765,7 +773,7 @@ function asNonEmptyString(v: unknown): string | undefined {
  * what makes that true, and reversing the two lines would silently discard
  * the field the UI pushed the author to fill in.
  *
- * ⚠ The API NORMALISES what it receives (closed charset, hashed beyond a
+ * âš  The API NORMALISES what it receives (closed charset, hashed beyond a
  * length cap), so what goes out here is a request, not a fact. The lane
  * actually used comes back in `signal.measurementContext`, read from the
  * response header.
@@ -778,26 +786,26 @@ function withMeasurementContext(
 	return { ...(metadata ?? {}), measurement_context_id: contextId };
 }
 
-function parseMetadata(v: unknown): Record<string, unknown> | undefined {
+function parseMetadata(ctx: IExecuteFunctions, itemIndex: number, v: unknown): Record<string, unknown> | undefined {
 	if (v === undefined || v === null || v === '') return undefined;
-	if (typeof v === 'object') return v as Record<string, unknown>;
+	let value = v;
 	if (typeof v === 'string') {
 		try {
-			const parsed = JSON.parse(v);
-			return typeof parsed === 'object' && parsed !== null
-				? (parsed as Record<string, unknown>)
-				: undefined;
+			value = JSON.parse(v);
 		} catch {
-			return undefined;
+			throw new NodeOperationError(ctx.getNode(), 'Metadata (JSON) contains invalid JSON. Enter a JSON object.', { itemIndex });
 		}
 	}
-	return undefined;
+	if (value === null || typeof value !== 'object' || Array.isArray(value)) {
+		throw new NodeOperationError(ctx.getNode(), 'Metadata (JSON) must be a JSON object.', { itemIndex });
+	}
+	return value as Record<string, unknown>;
 }
 
 /**
  * Observer une generation gouvernee, et rendre ses signaux au workflow.
  *
- * 🔴 CE QUE CETTE FONCTION NE FAIT PAS, ET NE FERA PAS
+ * ðŸ”´ CE QUE CETTE FONCTION NE FAIT PAS, ET NE FERA PAS
  *
  * Elle n agit sur rien. Elle ouvre le flux, lit ce qui arrive, et le rend.
  * Quand l auteur a declare une condition d arret et qu elle se produit, elle
@@ -805,7 +813,7 @@ function parseMetadata(v: unknown): Record<string, unknown> | undefined {
  * `stoppedEarly` / `stoppedOn`. Le signal du serveur, lui, continue de porter
  * `enforcement.applied: false`, qui reste vrai : NeoMundi n a rien applique.
  *
- * 🔴 ET L INTERRUPTEUR EST A L ARRET PAR DEFAUT
+ * ðŸ”´ ET L INTERRUPTEUR EST A L ARRET PAR DEFAUT
  *
  * `runStream` vaut `false` tant que l auteur ne l a pas arme. Dans cet etat la
  * fonction n ouvre AUCUN socket et ne facture rien : elle rend ce qu elle
@@ -820,7 +828,7 @@ async function observeOne(
 	const run = ctx.getNodeParameter('runStream', i, false) as boolean;
 	const stopWhenRaw = ctx.getNodeParameter('stopWhen', i, STOP_NEVER) as string;
 	const output = ctx.getNodeParameter('signalOutput', i, 'summary') as string;
-	// 🔴 TRI-ETAT, et le defaut est « ne rien envoyer ».
+	// ðŸ”´ TRI-ETAT, et le defaut est Â« ne rien envoyer Â».
 	//
 	// Un booleen n8n ne porte que deux etats, et une case par defaut a `false`
 	// aurait envoye `runtime: false` -- donc DESACTIVE le canal pour tous les
@@ -834,7 +842,7 @@ async function observeOne(
 		runtimeChoice === 'on' ? true : runtimeChoice === 'off' ? false : undefined;
 	const opts = ctx.getNodeParameter('streamOptions', i, {}) as Record<string, unknown>;
 
-	// 🔴 Une valeur hors domaine est REFUSEE, jamais rabattue sur `never`.
+	// ðŸ”´ Une valeur hors domaine est REFUSEE, jamais rabattue sur `never`.
 	//
 	// La rabattre ferait lire le flux jusqu au bout alors que l auteur a
 	// demande un arret : il croirait sa condition active et elle serait morte.
@@ -869,13 +877,13 @@ async function observeOne(
 	}
 
 	const metadata = withMeasurementContext(
-		parseMetadata(opts.metadata),
+		parseMetadata(ctx, i, opts.metadata),
 		asNonEmptyString(opts.measurementContextId),
 	);
 
-	// 🔴 Un champ laisse a zero ou vide est OMIS, jamais defaulte ici : le
+	// ðŸ”´ Un champ laisse a zero ou vide est OMIS, jamais defaulte ici : le
 	// serveur documente ses propres valeurs par defaut, et en inventer une dans
-	// le connecteur ferait divorcer ce nœud et le SDK sur ce qui a ete demande.
+	// le connecteur ferait divorcer ce nÅ“ud et le SDK sur ce qui a ete demande.
 	const generation = {
 		...(asNonEmptyString(opts.model) === undefined ? {} : { model: opts.model as string }),
 		...(asNonEmptyString(opts.provider) === undefined
@@ -892,7 +900,7 @@ async function observeOne(
 	};
 
 	if (!run) {
-		// 🟢 L ESSAI A BLANC. Rien n est envoye, rien n est facture, et le
+		// ðŸŸ¢ L ESSAI A BLANC. Rien n est envoye, rien n est facture, et le
 		// cablage est verifiable -- y compris le bras experimental.
 		return [
 			{
@@ -916,8 +924,8 @@ async function observeOne(
 
 	const creds = await readCredential(ctx);
 
-	// 🔴 La cle du fournisseur vient de la CREDENTIAL, jamais d un parametre de
-	// nœud : un parametre est visible dans le workflow, exporte avec lui et
+	// ðŸ”´ La cle du fournisseur vient de la CREDENTIAL, jamais d un parametre de
+	// nÅ“ud : un parametre est visible dans le workflow, exporte avec lui et
 	// journalise avec ses executions. Une cle de fournisseur n a rien a faire
 	// la.
 	const providerApiKey = (creds.providerApiKey ?? '').trim();
@@ -960,20 +968,20 @@ async function observeOne(
 		signalCount: result.signals.length,
 		chunksSeen: result.chunksSeen,
 		totalMs: result.totalMs,
-		// 🔴 Ce que LE WORKFLOW a fait -- et non ce que NeoMundi a fait.
+		// ðŸ”´ Ce que LE WORKFLOW a fait -- et non ce que NeoMundi a fait.
 		stoppedEarly: result.stoppedEarly,
 		stoppedOn: result.stoppedOn,
-		// 🔴 `null` quand le flux n est pas alle au bout, et c est un FAIT a
+		// ðŸ”´ `null` quand le flux n est pas alle au bout, et c est un FAIT a
 		// porter : un arret precoce signifie qu AUCUNE observation n a ete
 		// persistee pour ce tour. Comparer les moyennes d un bras qui s arrete
 		// a celles d un bras complet comparerait deux populations differentes.
 		done: result.done,
 		requestId: requestIdOf(result.done),
-		// 🔴 `RUNTIME-EXT-41` -- la TRACE de la decision, TOUJOURS presente.
+		// ðŸ”´ `RUNTIME-EXT-41` -- la TRACE de la decision, TOUJOURS presente.
 		//
 		// `decision.outcome` porte trois valeurs la ou `stoppedEarly` n en
-		// distinguait que deux : un `false` recouvrait « aucune politique
-		// declaree » ET « politique declaree, jamais satisfaite ». C est le
+		// distinguait que deux : un `false` recouvrait Â« aucune politique
+		// declaree Â» ET Â« politique declaree, jamais satisfaite Â». C est le
 		// champ sur lequel un `Switch` route -- une valeur, trois branches.
 		//
 		// Et `neomundiApplied: false` / `effectMeasured: null` rendent la
@@ -1017,7 +1025,7 @@ function positive(v: unknown): number | undefined {
 /**
  * Le `request_id` de la cloture, s'il y en a une.
  *
- * 🔴 C'est la jointure avec la preuve : c'est sous cet identifiant que
+ * ðŸ”´ C'est la jointure avec la preuve : c'est sous cet identifiant que
  * l'observation est persistee, et c'est le meme que portent les signaux
  * intra-generation. Absent quand le flux ne s'est pas clos -- et son absence
  * doit se lire, pas se deviner.
@@ -1029,27 +1037,27 @@ function requestIdOf(done: Record<string, unknown> | null): string | null {
 }
 
 /**
- * `RUNTIME-EXT-51` — consigner ce que le workflow a FAIT, et le faire contrôler.
+ * `RUNTIME-EXT-51` â€” consigner ce que le workflow a FAIT, et le faire contrÃ´ler.
  *
- * 🟢 AUCUNE SOCKET, AUCUNE FACTURE. Cette opération ne mesure rien et n'appelle
- * rien : elle confronte une déclaration à la décision qui la précède. Un nœud
- * NeoMundi qui facturerait en silence serait un piège, alors c'est dit ici.
+ * ðŸŸ¢ AUCUNE SOCKET, AUCUNE FACTURE. Cette opÃ©ration ne mesure rien et n'appelle
+ * rien : elle confronte une dÃ©claration Ã  la dÃ©cision qui la prÃ©cÃ¨de. Un nÅ“ud
+ * NeoMundi qui facturerait en silence serait un piÃ¨ge, alors c'est dit ici.
  *
- * 🔴 ET ELLE NE PREND PAS LE STATUT SUR PAROLE. `recordAction` dégrade un
- * `executed` non attesté en `attempted` : la règle vit dans `core/action.ts`,
- * pas ici, pour que les autres connecteurs en héritent sans la recopier.
+ * ðŸ”´ ET ELLE NE PREND PAS LE STATUT SUR PAROLE. `recordAction` dÃ©grade un
+ * `executed` non attestÃ© en `attempted` : la rÃ¨gle vit dans `core/action.ts`,
+ * pas ici, pour que les autres connecteurs en hÃ©ritent sans la recopier.
  *
- * ⚠ La décision est lue sur l'ÉLÉMENT ENTRANT (`$json.decision`), là où
- * l'opération « Observe Governed Generation » l'a posée. Une décision absente
- * n'est pas devinée : la jointure est refusée et le dit.
+ * âš  La dÃ©cision est lue sur l'Ã‰LÃ‰MENT ENTRANT (`$json.decision`), lÃ  oÃ¹
+ * l'opÃ©ration Â« Observe Governed Generation Â» l'a posÃ©e. Une dÃ©cision absente
+ * n'est pas devinÃ©e : la jointure est refusÃ©e et le dit.
  */
 function recordActionOne(ctx: IExecuteFunctions, i: number): INodeExecutionData[] {
 	const entrant = (ctx.getInputData()[i]?.json ?? {}) as Record<string, unknown>;
 	const kind = (ctx.getNodeParameter('actionKind', i, '') as string).trim();
 
 	if (kind === '') {
-		// 🔴 Refus EXPLICITE plutôt qu'un enregistrement anonyme : une action
-		// sans nom ne se rejoint à rien d'intelligible plus tard.
+		// ðŸ”´ Refus EXPLICITE plutÃ´t qu'un enregistrement anonyme : une action
+		// sans nom ne se rejoint Ã  rien d'intelligible plus tard.
 		return [
 			{
 				json: {
@@ -1069,8 +1077,8 @@ function recordActionOne(ctx: IExecuteFunctions, i: number): INodeExecutionData[
 		const s = typeof v === 'string' ? v.trim() : '';
 		return s === '' ? null : s;
 	};
-	// ⚠ Une ligne par condition : n8n n'offre pas de liste de chaînes dans une
-	// `collection`, et un séparateur inventé (virgule, point-virgule) couperait
+	// âš  Une ligne par condition : n8n n'offre pas de liste de chaÃ®nes dans une
+	// `collection`, et un sÃ©parateur inventÃ© (virgule, point-virgule) couperait
 	// une condition qui en contient un.
 	const comparabilite = String(opts.comparability ?? '')
 		.split('\n')
@@ -1081,7 +1089,7 @@ function recordActionOne(ctx: IExecuteFunctions, i: number): INodeExecutionData[
 	const trace = recordAction((entrant.decision ?? null) as never, {
 		kind,
 		status: ctx.getNodeParameter('actionStatus', i, 'attempted') as never,
-		attestedByRequestId: texte(ctx.getNodeParameter('attestedByRequestId', i, '')),
+		attestedByRequestId: texte(opts.attestedByRequestId ?? ctx.getNodeParameter('attestedByRequestId', i, '')),
 		executedAt: texte(opts.executedAt),
 		detail: texte(opts.detail),
 		observedBeforeRequestId: texte(opts.observedBeforeRequestId),
@@ -1095,8 +1103,8 @@ function recordActionOne(ctx: IExecuteFunctions, i: number): INodeExecutionData[
 		{
 			json: {
 				status: 'recorded',
-				// 🔴 Le statut RETENU est remonté au premier niveau pour qu'un
-				// `Switch` route dessus sans descendre dans la trace -- la même
+				// ðŸ”´ Le statut RETENU est remontÃ© au premier niveau pour qu'un
+				// `Switch` route dessus sans descendre dans la trace -- la mÃªme
 				// raison qui a fait remonter `decision.outcome`.
 				actionStatus: trace.status,
 				actionAttested: trace.attested,

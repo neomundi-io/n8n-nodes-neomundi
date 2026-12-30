@@ -1,6 +1,6 @@
 {
   "name": "n8n-nodes-neomundi",
-  "version": "0.2.0",
+  "version": "0.2.1",
   "description": "Check model usage in n8n, reject estimated token counts and optionally submit a measurement to NeoMundi.",
   "author": {
     "name": "Sebastien FAVRE",
@@ -26,7 +26,7 @@
   "main": "dist/index.js",
   "types": "dist/index.d.ts",
   "scripts": {
-    "build": "tsc && node -e \"require('node:fs').copyFileSync('nodes/NeoMundi/neomundi.svg', 'dist/nodes/NeoMundi/neomundi.svg')\"",
+    "build": "tsc && node -e \"for (const name of ['neomundi.svg','neomundi.dark.svg']) require('node:fs').copyFileSync('nodes/NeoMundi/'+name, 'dist/nodes/NeoMundi/'+name)\"",
     "prepack": "npm run build",
     "test:package": "node test/package.mjs",
     "test": "tsc -p tsconfig.test.json && node --test \"dist-test/test/*.test.js\"",
