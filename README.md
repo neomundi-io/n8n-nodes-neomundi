@@ -6,7 +6,7 @@ Find out which AI calls in your workflow have a token count from the model provi
 
 ## NeoMundi Agentic Metrology
 
-This example requires **n8n-nodes-neomundi 0.2.0**. [Campaign 001](https://station.neomundi.org/agentic-mission-001.html?lang=en) uses the [build from the review tag](https://github.com/neomundi-io/n8n-nodes-neomundi/tree/n8n-v0.2.0-review.2). On 29 December 2026, npm still served 0.1.1. [Check the version currently distributed on npm](https://registry.npmjs.org/n8n-nodes-neomundi/latest).
+[Connector patch 0.2.1](https://github.com/neomundi-io/n8n-nodes-neomundi/tree/n8n-v0.2.1-review.1) provides English workflow output, validates metadata JSON and updates the node fields and icons. Check [the version distributed by npm](https://registry.npmjs.org/n8n-nodes-neomundi/latest) before installing. Campaign 001 uses the [0.2.0 reference build](https://github.com/neomundi-io/n8n-nodes-neomundi/tree/n8n-v0.2.0-review.2). [View the campaign](https://station.neomundi.org/agentic-mission-001.html?lang=en).
 
 Import [the local example](examples/02_mission_passes.json) into n8n. It uses two synthetic counts (151 and 152) and requires no API key. **Build Mission Manifest** accepts one item with `missionId`, `measurementVersions` and ordered `steps`. Map the upstream model measurement’s `tokenCount` and `requestId` to its step. Supply action and decision objects from the corresponding NeoMundi operations. **Compare Mission Passes** accepts one item containing `passes: [manifestA, manifestB]`. Compare passes with matching mission IDs, aligned steps and the same known measurement version. Missing counts remain unknown. The output lists changes and leaves business success undetermined.
 
