@@ -28,7 +28,7 @@ export class NeoMundiApi implements ICredentialType {
 
   displayName = 'NeoMundi API';
 
-  icon: Icon = 'file:../nodes/NeoMundi/neomundi.svg';
+  icon: Icon = { light: 'file:../nodes/NeoMundi/neomundi.svg', dark: 'file:../nodes/NeoMundi/neomundi.dark.svg' };
 
   documentationUrl =
     'https://github.com/neomundi-io/n8n-nodes-neomundi#credentials';

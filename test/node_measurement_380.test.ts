@@ -113,3 +113,21 @@ test('SSE without done keeps the provisional version separate from a final resul
   assert.equal(out.requestId, null);
   assert.equal(out.done, null);
 });
+
+for (const operation of ['measure', 'observeStream']) {
+  test(operation + ' rejects invalid metadata before any network call', async () => {
+    for (const metadata of ['{"broken":', '[1]', 'null', 2]) {
+      const params: Record<string, unknown> = {
+        operation, mode: 'auto', latencyMs: 125, submit: true, runStream: true,
+        streamPrompt: 'Example', additional: { metadata }, streamOptions: { metadata },
+      };
+      await assert.rejects(NeoMundi.prototype.execute.call({
+        getNode: () => ({ name: 'NeoMundi' }),
+        getInputData: () => [{ json: { usage: { total_tokens: 5 } } }],
+        getNodeParameter: (key: string, _index: number, fallback: unknown) => params[key] ?? fallback,
+        getCredentials: () => assert.fail('Invalid metadata must be rejected before credentials are read'),
+        continueOnFail: () => false,
+      } as never), { name: 'NodeOperationError', message: /Metadata \(JSON\)/ });
+    }
+  });
+}

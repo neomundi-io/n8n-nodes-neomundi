@@ -62,8 +62,8 @@ test('le manifeste groupe les recus distincts, dans l ordre de premiere appariti
 test('🔴 succeeded vaut TOUJOURS null, et la phrase le dit', () => {
   const m = missionDeReference();
   assert.equal(m.succeeded, null);
-  assert.match(m.succeededMeans, /ne dit PAS que la mission a reussi/);
-  assert.match(m.succeededMeans, /recu signe atteste/);
+  assert.match(m.succeededMeans, /application determines mission success/);
+  assert.match(m.succeededMeans, /signed receipt attests/);
 });
 
 test('une action executee ET attestee est comptee comme attestee', () => {
@@ -80,12 +80,12 @@ test('🔴 une action declaree executee SANS attestation est comptee comme telle
   // recordAction a deja degrade : le manifeste RESTITUE, il ne refait pas.
   assert.equal(etape?.actionStatus, 'attempted');
   assert.equal(etape?.actionClaimedStatus, ACTION_EXECUTED);
-  assert.match(String(etape?.actionDowngradedBecause), /sans attestation|SANS attestation/i);
+  assert.match(String(etape?.actionDowngradedBecause), /without attestation/i);
   assert.ok(m.whatIsMissing.includes('attestation'));
 });
 
 test('un identifiant de mission vide est refuse, et rien n est invente', () => {
-  assert.throws(() => buildMission('   ', []), /missionId est obligatoire/);
+  assert.throws(() => buildMission('   ', []), /must supply a missionId/);
 });
 
 test('whatIsMissing nomme ce qui manque pour comparer', () => {
@@ -115,7 +115,7 @@ test('🔴 le hachage est INJECTE : core/ ne depend de rien', () => {
   assert.equal(scelle.integrity.algorithm, 'sha256');
   assert.match(scelle.integrity.digest, /^[0-9a-f]{64}$/);
   assert.equal(scelle.integrity.lines, canonicalLines(missionDeReference()).length);
-  assert.match(scelle.integrity.digestMeans, /n atteste NI le contenu/);
+  assert.match(scelle.integrity.digestMeans, /does not attest observation content/);
 });
 
 test('une etape de plus change l empreinte', () => {
@@ -167,7 +167,7 @@ test('🔴 deux measurement_version differentes : la comparaison est REFUSEE', (
   const c = comparePasses([a, b]);
   assert.equal(c.comparable, false);
   assert.equal(c.refusedBecause, 'measurement_versions_differ');
-  assert.match(String(c.reason), /ne sont pas comparables/);
+  assert.match(String(c.reason), /cannot be compared/);
   assert.deepEqual([...c.changes], []);
 });
 
@@ -186,7 +186,7 @@ test('🔴 des etapes qui ne s alignent pas sont refusees, pas comparees par pos
 test('🔴 aucune passe n est declaree meilleure', () => {
   const c = comparePasses([missionDeReference(), missionDeReference({ attestation: null })]);
   assert.equal(c.betterPass, null);
-  assert.match(c.betterPassMeans, /appartient au consommateur/);
+  assert.match(c.betterPassMeans, /consumer determines/);
 });
 
 test('aucun manifeste ni comparaison ne porte de cle ni de contenu de prompt', () => {
