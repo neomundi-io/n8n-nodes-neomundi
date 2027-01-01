@@ -6,7 +6,7 @@ Find out which AI calls in your workflow have a token count from the model provi
 
 ## NeoMundi Agentic Metrology
 
-[Connector patch 0.2.1](https://github.com/neomundi-io/n8n-nodes-neomundi/tree/n8n-v0.2.1-review.1) provides English workflow output, validates metadata JSON and updates the node fields and icons. Check [the version distributed by npm](https://registry.npmjs.org/n8n-nodes-neomundi/latest) before installing. Campaign 001 uses the [0.2.0 reference build](https://github.com/neomundi-io/n8n-nodes-neomundi/tree/n8n-v0.2.0-review.2). [View the campaign](https://station.neomundi.org/agentic-mission-001.html?lang=en).
+[Connector 0.2.2 on npm](https://www.npmjs.com/package/n8n-nodes-neomundi/v/0.2.2) clarifies the refusal message when the provider reports zero completion tokens. Even with a positive total, the node cannot verify the count. Campaign 001 uses the [0.2.0 reference build](https://github.com/neomundi-io/n8n-nodes-neomundi/tree/n8n-v0.2.0-review.2). [View the campaign](https://station.neomundi.org/agentic-mission-001.html?lang=en).
 
 **Import the workflow, run it without an API key, and find the step that goes from 151 to 152 tokens.**
 
@@ -16,11 +16,15 @@ To offer premium monitoring to a client, connect **Measure Model Interaction** t
 
 **Build Mission Manifest** accepts one item with `missionId`, `measurementVersions` and ordered `steps`. Map the upstream model measurement’s `tokenCount` and `requestId` to its step. Supply action and decision objects from the corresponding NeoMundi operations. **Compare Mission Passes** accepts one item containing `passes: [manifestA, manifestB]`. Compare passes with matching mission IDs, aligned steps and the same known measurement version. Missing counts remain unknown. The output lists changes and leaves business success undetermined.
 
+## Add NeoMundi on n8n Cloud
+
+NeoMundi is a verified community node on n8n Cloud. Enable **Verified Community Nodes** in the admin panel, then search for **NeoMundi** in the canvas node picker.
+
 ## Install on self-hosted n8n
 
 Open **Settings → Community nodes → Install** as the instance owner or an administrator. Enter [`n8n-nodes-neomundi`](https://www.npmjs.com/package/n8n-nodes-neomundi), review the community code notice and choose **Install**. Search for **NeoMundi** in the node picker.
 
-The first-run token counting example was tested with version **0.1.1** on self-hosted n8n **2.50.5**. Availability on n8n Cloud has yet to be confirmed.
+The first-run token counting example was tested with version **0.1.1** on self-hosted n8n **2.50.5**.
 
 ## First run without a key
 
@@ -39,6 +43,7 @@ Keep **Token Count Source** on **Automatic** and **Submit** off. To test the fol
 | Input in JSON Output | Expected status |
 | --- | --- |
 | `{"usage":{"prompt_tokens":2,"completion_tokens":3,"total_tokens":5}}` | `not_submitted_local_only` |
+| `{"usage":{"prompt_tokens":2,"completion_tokens":0,"total_tokens":2}}` | `not_submitted_invalid_token_count` |
 | `{"output":"Paris"}` | `not_submitted_no_token_count` |
 | `{"tokenUsageEstimate":{"totalTokens":5}}` | `not_submitted_unverified_token_count` |
 

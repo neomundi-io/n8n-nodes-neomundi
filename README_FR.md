@@ -6,7 +6,7 @@ Votre workflow appelle un modèle. Pouvez-vous retrouver combien de jetons le fo
 
 ## NeoMundi Agentic Metrology
 
-Le [correctif 0.2.1 du connecteur](https://github.com/neomundi-io/n8n-nodes-neomundi/tree/n8n-v0.2.1-review.1) traduit les sorties du workflow en anglais, valide les métadonnées JSON et actualise les champs et les icônes du nœud. Consultez [la version distribuée par npm](https://registry.npmjs.org/n8n-nodes-neomundi/latest) avant l’installation. Campaign 001 utilise le [build 0.2.0 de référence](https://github.com/neomundi-io/n8n-nodes-neomundi/tree/n8n-v0.2.0-review.2). [Voir la campagne](https://station.neomundi.org/agentic-mission-001.html).
+La [version 0.2.2 du connecteur sur npm](https://www.npmjs.com/package/n8n-nodes-neomundi/v/0.2.2) précise le motif du refus lorsque le fournisseur déclare zéro jeton de sortie. Même si le total est positif, le nœud ne peut pas valider le décompte. Campaign 001 utilise le [build 0.2.0 de référence](https://github.com/neomundi-io/n8n-nodes-neomundi/tree/n8n-v0.2.0-review.2). [Voir la campagne](https://station.neomundi.org/agentic-mission-001.html).
 
 **Importez le workflow, lancez-le sans clé API et retrouvez l’étape qui passe de 151 à 152 jetons.**
 
@@ -16,13 +16,17 @@ Pour proposer un suivi premium à un client, reliez **Measure Model Interaction*
 
 **Build Mission Manifest** reçoit un item avec `missionId`, `measurementVersions` et les `steps` dans leur ordre d’exécution. Reportez sur chaque étape modèle les champs `tokenCount` et `requestId` de la mesure. Pour les actions et décisions, utilisez les objets issus des opérations NeoMundi correspondantes. **Compare Mission Passes** reçoit un item contenant `passes: [manifesteA, manifesteB]`. Utilisez le même identifiant de mission, des étapes alignées et la même version de mesure connue. Un décompte absent reste inconnu. La sortie indique les changements observés et laisse le succès métier indéterminé.
 
+## Ajouter NeoMundi sur n8n Cloud
+
+NeoMundi est un nœud communautaire vérifié sur n8n Cloud. Activez **Verified Community Nodes** dans le panneau d’administration, puis recherchez **NeoMundi** dans la liste des nœuds du canevas.
+
 ## Installer sur n8n auto-hébergé
 
 1. Avec un compte propriétaire ou administrateur, ouvrez **Settings → Community nodes → Install**.
 2. Saisissez [`n8n-nodes-neomundi`](https://www.npmjs.com/package/n8n-nodes-neomundi). Lisez l’avertissement sur le code communautaire et choisissez **Install**.
 3. Recherchez **NeoMundi** dans la liste des nœuds.
 
-Le premier essai de comptage des jetons a été testé avec la version **0.1.1** sur n8n **2.50.5** auto-hébergé. La disponibilité sur n8n Cloud reste à confirmer.
+Le premier essai de comptage des jetons a été testé avec la version **0.1.1** sur n8n **2.50.5** auto-hébergé.
 
 ## Premier essai sans clé
 
@@ -38,11 +42,12 @@ Reliez **Measure Model Interaction** à la réponse d’origine du fournisseur. 
 
 Le [second exemple](examples/01_http_request_provider_usage.json) interroge un serveur Ollama local sur `127.0.0.1:11434` avec `llama3.2:3b`. Vérifiez que le serveur et le modèle sont accessibles depuis le processus n8n, notamment si n8n tourne dans un conteneur. L’exemple chronomètre la requête HTTP et transmet la durée et la réponse au nœud.
 
-Pour explorer ces trois cas, revenez au premier exemple, fixez **Latency (Ms)** à `120` et remplacez le contenu de **JSON Output** dans **Edit Fields**.
+Pour explorer ces cas, revenez au premier exemple, fixez **Latency (Ms)** à `120` et remplacez le contenu de **JSON Output** dans **Edit Fields**.
 
 | Entrée | État attendu |
 | --- | --- |
 | `{"usage":{"prompt_tokens":2,"completion_tokens":3,"total_tokens":5}}` | `not_submitted_local_only` |
+| `{"usage":{"prompt_tokens":2,"completion_tokens":0,"total_tokens":2}}` | `not_submitted_invalid_token_count` |
 | `{"output":"Paris"}` | `not_submitted_no_token_count` |
 | `{"tokenUsageEstimate":{"totalTokens":5}}` | `not_submitted_unverified_token_count` |
 
