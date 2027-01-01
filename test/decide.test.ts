@@ -104,3 +104,36 @@ test('deciding opens no socket and bills nothing -- it is a pure function', () =
   // property so a future refactor that adds a socket here fails review.
   assert.equal(decide.length, 1);
 });
+
+test('auto mode distinguishes missing counts, estimates and provider zeroes', () => {
+  const estimate = { totalTokens: 7 };
+  const cases = [
+    [{}, REFUSALS.NO_TOKEN_COUNT, null],
+    [{ usage: {} }, REFUSALS.NO_TOKEN_COUNT, null],
+    [{ usage: {}, tokenUsageEstimate: estimate }, REFUSALS.UNVERIFIED_TOKEN_COUNT, 'tokenUsageEstimate'],
+    [{ usage: { prompt_tokens: 0, completion_tokens: 0 } }, REFUSALS.INVALID_TOKEN_COUNT, 'usage'],
+    [{ usage: { prompt_tokens: 0, completion_tokens: 0, total_tokens: 0 } }, REFUSALS.INVALID_TOKEN_COUNT, 'usage'],
+    [{ usage: { prompt_tokens: 2, completion_tokens: 0, total_tokens: 2 }, tokenUsageEstimate: estimate },
+      REFUSALS.INVALID_TOKEN_COUNT, 'usage'],
+  ] as const;
+  for (const [json, status, path] of cases) {
+    const d = decide({ json, latencyMs: 120, mode: 'auto', submit: false });
+    assert.equal(d.ok, false);
+    assert.equal(d.usagePath, path);
+    assert.equal(d.outcome?.status, status);
+    assert.equal(d.outcome?.submitted, false);
+    assert.equal(d.outcome?.tokenSource, path === 'tokenUsageEstimate' ? 'n8n_estimate' : undefined);
+    assert.ok(d.outcome && !('tokenCount' in d.outcome));
+  }
+});
+
+test('zero prompt tokens allow a positive provider total with positive completion', () => {
+  const d = decide({
+    json: { usage: { prompt_tokens: 0, completion_tokens: 3, total_tokens: 3 } },
+    latencyMs: 120, mode: 'auto', submit: false,
+  });
+  assert.equal(d.ok, true);
+  assert.equal(d.tokenCount, 3);
+  assert.equal(d.basis, 'provider_total');
+  assert.equal(d.tokenSource, 'provider_published');
+});

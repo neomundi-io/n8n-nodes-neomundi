@@ -6,7 +6,7 @@ on:
   workflow_dispatch:
     inputs:
       tag:
-        description: Reviewed tag (n8n-v0.2.1-review.1)
+        description: Reviewed tag (n8n-v0.2.2-review.1)
         type: string
         required: true
       confirmation:
@@ -41,7 +41,7 @@ jobs:
           set -euo pipefail
           [[ "$GITHUB_REPOSITORY" == "neomundi-io/n8n-nodes-neomundi" ]]
           [[ "$GITHUB_REF" == "refs/heads/main" && "$PROTECTED" == "true" ]]
-          [[ "$REQUESTED_TAG" == "n8n-v0.2.1-review.1" && "$CONFIRMATION" == "PUBLISH_TO_NPM" ]]
+          [[ "$REQUESTED_TAG" == "n8n-v0.2.2-review.1" && "$CONFIRMATION" == "PUBLISH_TO_NPM" ]]
 
       - name: Check that the npm environment requires the designated GitHub account
         env:
@@ -57,7 +57,7 @@ jobs:
 
       - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
         with:
-          ref: refs/tags/n8n-v0.2.1-review.1
+          ref: refs/tags/n8n-v0.2.2-review.1
           fetch-depth: 0
           persist-credentials: false
       - name: Pin the approved source from main
@@ -80,7 +80,7 @@ jobs:
           const lock = require('./package-lock.json');
           for (const m of [p, lock, lock.packages['']]) {
             assert.equal(m.name, 'n8n-nodes-neomundi');
-            assert.equal(m.version, '0.2.1');
+            assert.equal(m.version, '0.2.2');
           }
           assert.equal(p.repository.url, 'git+https://github.com/neomundi-io/n8n-nodes-neomundi.git');
           assert.ok(!p.repository.directory && !p.private);
@@ -103,7 +103,7 @@ jobs:
           curl -fsS https://registry.npmjs.org/n8n-workflow -o /dev/null
           curl -fsS https://registry.npmjs.org/n8n-nodes-neomundi | jq -e '
             .name == "n8n-nodes-neomundi" and (.versions | type == "object")
-            and (.versions | has("0.2.1") | not)
+            and (.versions | has("0.2.2") | not)
           '
 
       - run: npm install --global npm@11.19.1 --no-audit --no-fund
@@ -125,7 +125,7 @@ jobs:
           done
           digest=$(sha256sum "$archive" | cut -d' ' -f1)
           echo "digest=$digest" >> "$GITHUB_OUTPUT"
-          echo "n8n-v0.2.1-review.1 · $(git rev-parse HEAD) · SHA-256 $digest" >> "$GITHUB_STEP_SUMMARY"
+          echo "n8n-v0.2.2-review.1 · $(git rev-parse HEAD) · SHA-256 $digest" >> "$GITHUB_STEP_SUMMARY"
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
           name: reviewed-dist-${{ steps.reviewed.outputs.revision }}
@@ -167,4 +167,4 @@ jobs:
           actual=$(sha256sum "$RUNNER_TEMP/$archive" | cut -d' ' -f1)
           [[ "$actual" == "$EXPECTED" ]]
           npm stage publish --access public --provenance --ignore-scripts
-          echo "n8n-nodes-neomundi@0.2.1 staged. A maintainer must approve on npm." >> "$GITHUB_STEP_SUMMARY"
+          echo "n8n-nodes-neomundi@0.2.2 staged. A maintainer must approve on npm." >> "$GITHUB_STEP_SUMMARY"
